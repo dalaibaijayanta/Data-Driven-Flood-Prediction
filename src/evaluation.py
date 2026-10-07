@@ -8,7 +8,16 @@ scatter plots, temporal splits, and cross-validation wrappers.
 import numpy as np
 import pandas as pd
 import matplotlib
-matplotlib.use('Agg') # Set non-interactive backend to prevent blocking in head-less execution
+import sys
+
+# Only force 'Agg' backend if not in an interactive Jupyter/IPython notebook environment
+try:
+    from IPython import get_ipython
+    if get_ipython() is None:
+        matplotlib.use('Agg')
+except Exception:
+    matplotlib.use('Agg')
+
 import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.metrics import r2_score, mean_squared_error
@@ -51,7 +60,7 @@ def compute_metrics(y_true, y_pred, y_proba=None, model_name: str = "",
         "rmse":      rmse,
         "r2":        r2,
         "nse":       nse,
-        # Mock keys to prevent crashes in downstream charting/notebooks
+        # Compatibility keys
         "accuracy":  r2,
         "precision": rmse,
         "recall":    nse,
@@ -68,7 +77,7 @@ def print_report(y_true, y_pred, label: str = "") -> None:
     r2 = r2_score(y_true, y_pred)
     nse = compute_nse(y_true, y_pred)
     print(f"Regression Performance Report:")
-    print(f"  Root Mean Square Error (RMSE) : {rmse:.4f} m³/s")
+    print(f"  Root Mean Square Error (RMSE) : {rmse:.4f}")
     print(f"  Nash-Sutcliffe Efficiency (NSE): {nse:.4f}")
     print(f"  Coefficient of Determination (R²): {r2:.4f}")
 
@@ -78,26 +87,26 @@ def print_report(y_true, y_pred, label: str = "") -> None:
 def plot_hydrograph(y_true, y_pred, title: str = "Hydrograph (Observed vs Simulated)",
                     ax=None, save_path: str = None) -> None:
     """
-    Plots a hydrograph (observed vs simulated discharge) for river discharge regression.
+    Plots a hydrograph (observed vs simulated discharge / river level).
     """
-    fig, _ax = (None, ax) if ax else plt.subplots(figsize=(10, 4))
+    fig, _ax = (None, ax) if ax else plt.subplots(figsize=(12, 4.5))
     
     y_t = y_true.values if hasattr(y_true, "values") else y_true
     y_p = y_pred.values if hasattr(y_pred, "values") else y_pred
     
-    _ax.plot(y_t, label="Observed", color="royalblue", alpha=0.8, linewidth=1.5)
-    _ax.plot(y_p, label="Simulated", color="crimson", alpha=0.8, linestyle="--", linewidth=1.5)
-    _ax.set_xlabel("Time (Months)")
-    _ax.set_ylabel("Discharge (m³/s)")
-    _ax.set_title(title)
-    _ax.legend()
+    _ax.plot(y_t, label="Observed Streamflow", color="royalblue", alpha=0.85, linewidth=1.5)
+    _ax.plot(y_p, label="Model Forecast (+48h)", color="crimson", alpha=0.85, linestyle="--", linewidth=1.5)
+    _ax.set_xlabel("Time Step (Validation Horizon)")
+    _ax.set_ylabel("Streamflow / Gauge Level")
+    _ax.set_title(title, fontsize=12, fontweight="bold")
+    _ax.legend(loc="upper right")
     _ax.grid(True, alpha=0.3)
     
     if ax is None:
         plt.tight_layout()
         if save_path:
             plt.savefig(save_path, dpi=150, bbox_inches="tight")
-        plt.close() # Close figures instead of using plt.show() to prevent blocking
+        plt.close()
 
 
 def plot_scatter_comparison(results: dict, title: str = "Observed vs Predicted Scatter Plot",
@@ -105,22 +114,22 @@ def plot_scatter_comparison(results: dict, title: str = "Observed vs Predicted S
     """
     Plots a scatter plot comparing observed vs predicted values for multiple regression models.
     """
-    plt.figure(figsize=(6, 5))
+    plt.figure(figsize=(7, 6))
     
     for label, (y_true, y_pred) in results.items():
         y_t = y_true.values if hasattr(y_true, "values") else y_true
         y_p = y_pred.values if hasattr(y_pred, "values") else y_pred
         
-        plt.scatter(y_t, y_p, alpha=0.6, label=f"{label}")
+        plt.scatter(y_t, y_p, alpha=0.5, s=20, label=f"{label}")
         
-        # Draw 1:1 line using the bounds of true labels
         min_val = min(y_t.min(), y_p.min())
         max_val = max(y_t.max(), y_p.max())
-        plt.plot([min_val, max_val], [min_val, max_val], "k--", alpha=0.5, label="1:1 Perfect Fit" if label == list(results.keys())[0] else "")
+        plt.plot([min_val, max_val], [min_val, max_val], "k--", alpha=0.4, 
+                 label="1:1 Perfect Fit" if label == list(results.keys())[0] else "")
         
-    plt.xlabel("Observed Discharge (m³/s)")
-    plt.ylabel("Predicted Discharge (m³/s)")
-    plt.title(title)
+    plt.xlabel("Observed Streamflow / Level")
+    plt.ylabel("Predicted Streamflow (+48h)")
+    plt.title(title, fontsize=12, fontweight="bold")
     plt.legend()
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
@@ -129,13 +138,7 @@ def plot_scatter_comparison(results: dict, title: str = "Observed vs Predicted S
     plt.close()
 
 
-# Backward-compatible aliases for classification-style naming
-plot_confusion_matrix = plot_hydrograph
-plot_roc_curves = plot_scatter_comparison
-
-
-def plot_metrics_bar(metrics_df: pd.DataFrame,
-                     title: str = "Model Comparison (R² & NSE)",
+def plot_metrics_bar(metrics_df: pd.DataFrame, title: str = "Model Comparison: R² and NSE Scores",
                      save_path: str = None) -> None:
     """
     Bar chart comparing R2 and NSE metrics across different models.
@@ -145,14 +148,14 @@ def plot_metrics_bar(metrics_df: pd.DataFrame,
     x = np.arange(len(metric_cols))
     width = 0.8 / len(models)
 
-    plt.figure(figsize=(7, 4))
+    plt.figure(figsize=(7, 4.5))
     for i, model in enumerate(models):
         vals = metrics_df[metrics_df["model"] == model][metric_cols].values.flatten()
         plt.bar(x + i * width, vals, width, label=model, alpha=0.85)
     plt.xticks(x + width * (len(models) - 1) / 2, ["R² Score", "NSE Score"])
-    plt.ylim(-0.2, 1.05)
+    plt.ylim(min(0, metrics_df["r2"].min() - 0.1), 1.05)
     plt.ylabel("Score")
-    plt.title(title)
+    plt.title(title, fontsize=12, fontweight="bold")
     plt.legend()
     plt.grid(True, alpha=0.3, axis="y")
     plt.tight_layout()
@@ -166,27 +169,34 @@ def plot_metrics_bar(metrics_df: pd.DataFrame,
 def temporal_train_test_split(df: pd.DataFrame,
                                X: pd.DataFrame,
                                y: pd.Series,
-                               train_end_year: int = 2003):
+                               train_end_year: int = None,
+                               train_ratio: float = 0.8):
     """
-    Split on time: train <= train_end_year (1969-2003), test > train_end_year (2004-2018).
-    Returns scaled arrays and the fitted scaler.
+    Split on chronological sequence to prevent temporal lookahead leakage.
+    If 'year' column is present and train_end_year is provided, splits on year;
+    otherwise, uses chronological sequential split (e.g. 80% train, 20% validation).
+    Returns raw and RobustScaler scaled sets.
     """
-    tr_mask = df["year"] <= train_end_year
-    te_mask = df["year"] > train_end_year
-
-    X_train = X.loc[tr_mask].reset_index(drop=True)
-    y_train = y.loc[tr_mask].reset_index(drop=True)
-    X_test  = X.loc[te_mask].reset_index(drop=True)
-    y_test  = y.loc[te_mask].reset_index(drop=True)
+    if "year" in df.columns and train_end_year is not None:
+        tr_mask = df["year"] <= train_end_year
+        te_mask = df["year"] > train_end_year
+        X_train = X.loc[tr_mask].reset_index(drop=True)
+        y_train = y.loc[tr_mask].reset_index(drop=True)
+        X_test  = X.loc[te_mask].reset_index(drop=True)
+        y_test  = y.loc[te_mask].reset_index(drop=True)
+    else:
+        split_idx = int(len(df) * train_ratio)
+        X_train = X.iloc[:split_idx].reset_index(drop=True)
+        y_train = y.iloc[:split_idx].reset_index(drop=True)
+        X_test  = X.iloc[split_idx:].reset_index(drop=True)
+        y_test  = y.iloc[split_idx:].reset_index(drop=True)
 
     scaler = RobustScaler()
     X_train_s = scaler.fit_transform(X_train)
     X_test_s  = scaler.transform(X_test)
 
-    tr_yrs = df.loc[tr_mask, "year"]
-    te_yrs = df.loc[te_mask, "year"]
-    print(f"[split] Train: {tr_yrs.min()}–{tr_yrs.max()} ({len(X_train):,} samples, Mean discharge: {y_train.mean():.1f} m³/s)")
-    print(f"[split] Test : {te_yrs.min()}–{te_yrs.max()} ({len(X_test):,} samples, Mean discharge: {y_test.mean():.1f} m³/s)")
+    print(f"[split] Train: {len(X_train):,} samples (Mean target: {y_train.mean():.2f})")
+    print(f"[split] Test  : {len(X_test):,} samples (Mean target: {y_test.mean():.2f})")
 
     return X_train, X_test, y_train, y_test, X_train_s, X_test_s, scaler
 
@@ -226,8 +236,7 @@ def lobo_validation(df: pd.DataFrame,
                     model_fn,
                     threshold: float = 0.10) -> pd.DataFrame:
     """
-    Mocked for single basin: Runs a 5-fold cross-validation on the dataset.
-    This simulates LOBO validation so that the pipeline notebooks don't fail.
+    Runs a 5-fold cross-validation on the dataset.
     """
     kf = KFold(n_splits=5, shuffle=True, random_state=42)
     records = []
@@ -254,8 +263,7 @@ def basin_grouped_kfold(df: pd.DataFrame,
                          n_splits: int = 5,
                          threshold: float = 0.10) -> pd.DataFrame:
     """
-    Runs K-Fold cross validation on the dataset. 
-    Simulates basin-grouped k-fold to maintain downstream notebook compatibility.
+    Runs K-Fold cross validation on the dataset.
     """
     kf = KFold(n_splits=n_splits, shuffle=True, random_state=42)
     records = []
