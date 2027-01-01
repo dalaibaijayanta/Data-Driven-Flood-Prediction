@@ -5,7 +5,8 @@ import {resolve,dirname} from "node:path";
 import worker from "../dist/server/index.js";
 import {sqliteDb} from "./sqlite_adapter.mjs";
 const path=process.env.DATABASE_PATH||"results/flood_demo.sqlite";mkdirSync(dirname(resolve(path)),{recursive:true});
-const DB=sqliteDb(path),host=process.env.HOST||"127.0.0.1",port=Number(process.env.PORT||8080);
+const arg=(name)=>{const i=process.argv.indexOf(name);return i>=0?process.argv[i+1]:undefined;};
+const DB=sqliteDb(path),host=arg("--host")||process.env.HOST||"127.0.0.1",port=Number(arg("--port")||process.env.PORT||8080);
 const server=http.createServer(async (req,res)=>{
   try{
     const headers=new Headers();for(const [k,v] of Object.entries(req.headers))if(v!==undefined)headers.set(k,Array.isArray(v)?v.join(", "):v);

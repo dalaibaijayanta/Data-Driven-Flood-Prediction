@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 export function sqliteDb(path=":memory:"){
   const sql=new DatabaseSync(path);
-  sql.exec(readFileSync(fileURLToPath(new URL("./drizzle/0000_history.sql",import.meta.url)),"utf8"));
+  sql.exec(readFileSync(fileURLToPath(new URL("../drizzle/0000_history.sql",import.meta.url)),"utf8"));
   return {
     close(){sql.close();},
     prepare(statement){const stmt=sql.prepare(statement);

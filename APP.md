@@ -56,9 +56,9 @@ HttpOnly session cookie scopes access.
 
 The application is a dependency-free ESM Worker. The Node server adapts the
 same handler to local SQLite. On Cloudflare-based Sites hosting, bind a D1
-database as `DB` and apply the ordered migration in `app/drizzle/`. The build
+database as `DB` and apply the ordered migration in root `drizzle/`. The build
 embeds the UI, model, and scenarios into `dist/server/index.js` and copies the
-SQL migration into `dist/drizzle/`. Set `SITE_PROJECT_ID` or configure a private
+SQL migration into `dist/drizzle/`. Sites packaging copies root migrations into the deployment archive under `dist/.openai/drizzle/`. Set `SITE_PROJECT_ID` or configure a private
 hosting manifest at `.openai/hosting.json` on the deployment checkout; do not
 commit private deployment identity or credentials to the public repository.
 

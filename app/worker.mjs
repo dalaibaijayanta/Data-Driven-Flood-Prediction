@@ -19,7 +19,7 @@ async function handle(req,env){
   if(req.method==="GET"&&path==="/app.css")return asset(CSS,"text/css; charset=utf-8");
   if(req.method==="GET"&&path==="/app.js")return asset(CLIENT,"text/javascript; charset=utf-8");
   if(req.method==="GET"&&path==="/api/health"){
-    try{await db(env).prepare("SELECT 1 AS ok").first();return json({status:"ok",database:"connected",model:MODEL.name,demo_only:true});}
+    try{await db(env).prepare("SELECT id FROM forecast_history LIMIT 1").first();return json({status:"ok",database:"connected",model:MODEL.name,demo_only:true});}
     catch{return json({status:"degraded",database:"unavailable",demo_only:true},503);}
   }
   if(req.method==="GET"&&path==="/api/model")return json({name:MODEL.name,horizon_hours:48,demo_only:true,data_origin:MODEL.data_origin,stations:MODEL.stations,lags:MODEL.lags,raw_columns:MODEL.raw_columns,metrics:MODEL.metrics,counts:MODEL.counts,warning:"Synthetic research demonstration; not an operational flood warning."});

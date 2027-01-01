@@ -1,1 +1,1 @@
-{"name":"flood-prediction-demo","private":true,"type":"module","scripts":{"build":"node app/build.mjs","test":"node --test app/tests/*.test.mjs","start":"node app/dev_server.mjs"}}
+{"name":"flood-prediction-demo","private":true,"type":"module","scripts":{"build":"node app/build.mjs","test":"node --test app/tests/*.test.mjs","start":"node app/dev_server.mjs","dev":"node app/build.mjs && node app/dev_server.mjs"}}
