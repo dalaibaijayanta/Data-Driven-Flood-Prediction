@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RiverFlow | 48-hour streamflow research dashboard</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to dashboard</a>
+<header class="masthead">
+  <div class="shell header-inner">
+    <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true" class="mark"><path d="M4 30c9 0 9-10 18-10s9 10 22 10M4 39c9 0 9-10 18-10s9 10 22 10M12 13c0-4 4-8 6-10 2 3 6 7 6 10a6 6 0 0 1-12 0Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><div><strong>RiverFlow</strong><span>Research dashboard</span></div></div>
+    <nav aria-label="Dashboard sections"><a href="#forecast">Forecast</a><a href="#performance">Model performance</a><a href="#history">History</a></nav>
+    <span class="demo-pill">Synthetic demo</span>
+  </div>
+</header>
+<main id="main" class="shell">
+  <section class="intro">
+    <div><p class="eyebrow">Multi-station hydrology</p><h1>River streamflow forecasting</h1><p>Explore how eight upstream and downstream gauges help predict streamflow at the CHSI2 outlet, 48 hours ahead.</p></div>
+    <div class="service"><span id="serviceStatus" role="status">Connecting to model…</span><span>Forecast horizon <strong>48 hours</strong></span></div>
+  </section>
+  <aside class="notice" aria-label="Research demonstration notice"><strong>Demonstration data only.</strong> All readings and forecasts are simulated, not live measurements or official flood warnings. Do not use this dashboard for safety decisions.</aside>
+  <section id="forecast" class="grid forecast-grid" aria-label="Forecast">
+    <article class="card controls">
+      <div class="section-head"><div><p class="eyebrow">Step 1</p><h2>Choose a river scenario</h2></div><span class="badge">8 stations</span></div>
+      <label for="scenario">Sample telemetry</label>
+      <select id="scenario" aria-describedby="scenarioHelp" disabled><option>Loading sample scenarios…</option></select>
+      <p id="scenarioHelp" class="help">Use a simulated event or adjust individual gauge readings below.</p>
+      <div class="sample-time"><span>Simulated observation time</span><strong id="timestamp">—</strong></div>
+      <div class="actions"><button id="predict" class="primary" disabled>Run 48-hour forecast</button><button id="reset" class="secondary" disabled>Reset readings</button></div>
+      <p id="actionStatus" class="status" role="status" aria-live="polite">Loading the model and historical examples.</p>
+    </article>
+    <article class="card result" aria-live="polite">
+      <div class="section-head"><div><p class="eyebrow">Step 2</p><h2>Forecast summary</h2></div><span class="badge">PSO-SVR</span></div>
+      <div class="metrics result-metrics"><div><span>Current outlet flow</span><strong id="current">—</strong><small>simulated units</small></div><div class="primary-metric"><span>Predicted flow in 48h</span><strong id="prediction">—</strong><small>simulated units</small></div><div><span>Expected change</span><strong id="change">—</strong><small id="changeHelp">from current reading</small></div></div>
+      <div id="comparison" class="compare empty">Run a forecast to see the model output and simulated reference.</div>
+      <div class="legend"><span class="dot actual"></span> Current reading <span class="dot forecast"></span> Model output <span class="dot reference"></span> Simulated reference</div>
+      <svg id="forecastChart" viewBox="0 0 440 140" role="img" aria-label="Comparison of current, forecast and simulated reference"></svg>
+    </article>
+  </section>
+  <section class="grid details-grid" aria-label="Telemetry and historical chart">
+    <article class="card">
+      <div class="section-head"><div><p class="eyebrow">Input data</p><h2>Eight-station telemetry</h2></div><span id="missing" class="badge">—</span></div>
+      <p class="help">Each row contains historical readings at 0, 6, 12, 18, 24, 36, 48 and 60 hours before the simulated forecast issue time. Blank cells are missing measurements.</p>
+      <div class="table-wrap"><table id="telemetry"><caption class="sr-only">Editable simulated streamflow measurements for eight stations and eight lag periods</caption><thead></thead><tbody></tbody></table></div>
+      <p class="help">Edit any reading, then run the forecast again. A modified scenario no longer has a known reference value.</p>
+    </article>
+    <article class="card chart-card">
+      <div class="section-head"><div><p class="eyebrow">Input trend</p><h2>Outlet flow over 60 hours</h2></div></div>
+      <p class="help">CHSI2 observations used as model inputs. Missing readings are shown as gaps.</p>
+      <svg id="trendChart" viewBox="0 0 440 245" role="img" aria-label="Historical outlet streamflow line chart"></svg>
+      <div class="chart-note"><strong>How the model works</strong><p>It combines each gauge’s historical trend with patterns across the entire station network. The fitted PSO-SVR runs on the server, not in the browser.</p></div>
+    </article>
+  </section>
+  <section id="performance" class="card full-card">
+    <div class="section-head"><div><p class="eyebrow">Validation</p><h2>Model performance</h2></div><span class="badge">Held-out synthetic data</span></div>
+    <p class="help">The table compares regression error on unseen simulated observations. Lower RMSE and MAE are better; higher R² and NSE indicate better agreement.</p>
+    <div class="table-wrap"><table id="benchmark"><thead><tr><th scope="col">Model</th><th scope="col">RMSE</th><th scope="col">MAE</th><th scope="col">R²</th><th scope="col">NSE</th><th scope="col">Peak RMSE</th></tr></thead><tbody></tbody></table></div>
+    <p class="help" id="validationInfo"></p>
+  </section>
+  <section id="history" class="card full-card">
+    <div class="section-head"><div><p class="eyebrow">Database</p><h2>Recent forecasts</h2></div><span class="badge">Last 30 per session</span></div>
+    <p class="help">Completed predictions are saved to the database for this browser session. Raw readings are not stored.</p>
+    <div class="table-wrap"><table id="historyTable"><thead><tr><th scope="col">Run time</th><th scope="col">Scenario</th><th scope="col">Current</th><th scope="col">Forecast +48h</th><th scope="col">Missing inputs</th></tr></thead><tbody><tr><td colspan="5">No predictions yet.</td></tr></tbody></table></div>
+  </section>
+  <footer>RiverFlow · Synthetic research prototype · No real-world forecast validation</footer>
+</main>
+</body></html>

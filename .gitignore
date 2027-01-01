@@ -59,3 +59,8 @@ ee_credentials*
 # Logs
 *.log
 logs/
+
+# Portable synthetic demo model and application manifests
+!package.json
+!app/generated/*.json
+results/*.sqlite*

@@ -6,6 +6,8 @@ A multi-station hydrological river streamflow forecasting and flood prediction f
 
 ## Enhanced model and demo
 
+[RiverFlow full-stack dashboard, API and database instructions](APP.md).
+
 See [DEMO.md](DEMO.md) for the separate leakage-aware training pipeline, synthetic dataset, reproducible evaluation and inference. The synthetic demonstration is not evidence of real flood forecasting performance.
 
 ---
