@@ -4,6 +4,12 @@ A multi-station hydrological river streamflow forecasting and flood prediction f
 
 ---
 
+## Enhanced model and demo
+
+See [DEMO.md](DEMO.md) for the separate leakage-aware training pipeline, synthetic dataset, reproducible evaluation and inference. The synthetic demonstration is not evidence of real flood forecasting performance.
+
+---
+
 ## 📄 Project & Authors
 
 > **Thesis Title:** *"Data-Driven Multi-Station River Streamflow Forecasting and Flood Prediction Using Hybrid Particle Swarm Optimization-Tuned Support Vector Machines (PSO-SVM)"*  
